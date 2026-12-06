@@ -1,0 +1,13 @@
+# Datos generados: se regeneran con generador/genera_datos.py (semilla 2027)
+datos/
+# El lago se construye desde vacío con prototipo.py
+lago/
+# Credenciales (cadenas de conexión de Neon y Atlas)
+.env
+*.env
+!.env.example
+# Entorno de Python
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

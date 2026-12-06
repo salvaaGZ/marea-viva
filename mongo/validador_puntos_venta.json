@@ -1,0 +1,43 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "title": "Configuración de un punto de venta de Marea Viva",
+    "required": ["_id", "nombre", "tipo", "zona_id", "terminales", "personal_turno", "productos", "version"],
+    "properties": {
+      "_id": { "bsonType": "string", "pattern": "^PV[0-9]{2}$" },
+      "nombre": { "bsonType": "string", "minLength": 3 },
+      "tipo": { "enum": ["barra", "food_truck", "tienda"] },
+      "zona_id": { "bsonType": "string", "pattern": "^Z[0-9]{2}$" },
+      "terminales": { "bsonType": "int", "minimum": 1, "maximum": 8 },
+      "personal_turno": { "bsonType": "int", "minimum": 1, "maximum": 20 },
+      "version": { "bsonType": "int", "enum": [1, 2] },
+      "productos": {
+        "bsonType": "array", "minItems": 1,
+        "items": {
+          "bsonType": "object", "required": ["producto_id", "precio"],
+          "properties": {
+            "producto_id": { "bsonType": "string", "pattern": "^P[0-9]{2}$" },
+            "precio": { "bsonType": ["double", "int"], "minimum": 0, "exclusiveMinimum": true }
+          }
+        }
+      },
+      "grifos": {
+        "bsonType": "array",
+        "items": { "bsonType": "object", "required": ["grifo", "producto_id", "barril_litros"],
+                   "properties": { "barril_litros": { "enum": [20, 30, 50] } } }
+      },
+      "menu": {
+        "bsonType": "array",
+        "items": { "bsonType": "object", "required": ["producto_id", "alergenos"],
+                   "properties": { "alergenos": { "bsonType": "array", "items": { "bsonType": "string" } } } }
+      },
+      "tallas": { "bsonType": "object" },
+      "horario": { "bsonType": "object", "required": ["apertura", "cierre"] }
+    },
+    "oneOf": [
+      { "properties": { "tipo": { "enum": ["barra"] } }, "required": ["grifos", "neveras"] },
+      { "properties": { "tipo": { "enum": ["food_truck"] } }, "required": ["menu", "licencia_sanitaria"] },
+      { "properties": { "tipo": { "enum": ["tienda"] } }, "required": ["tallas"] }
+    ]
+  }
+}

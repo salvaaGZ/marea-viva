@@ -1,0 +1,8 @@
+# Prototipo del lago (prototipo.py)
+duckdb==2.0.1
+deltalake==1.7.0
+pyarrow==26.0.1
+# Cargas a Neon y Atlas (cargas/)
+psycopg[binary]==3.3.9
+pymongo==4.20.2
+python-dotenv==1.2.4
