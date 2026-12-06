@@ -1,8 +1,6 @@
 -- =============================================================================================
 -- Marea Viva · Consultas sobre el modelo operativo (PostgreSQL, Neon)
 -- =============================================================================================
-SET search_path TO marea_viva;
-
 -- ---------------------------------------------------------------------------------------------
 -- Consulta 1 · P1 (detalle): movimientos de saldo de una pulsera en orden cronológico, con el
 -- saldo acumulado tras cada uno y el saldo final (reclamaciones y devoluciones).
@@ -71,7 +69,7 @@ ORDER BY jornada, franja, categoria, puesto_en_categoria;
 -- ---------------------------------------------------------------------------------------------
 -- Compra atómica (registrar_venta): una que cabe en el saldo y otra que no.
 -- ---------------------------------------------------------------------------------------------
--- SELECT pulsera_id, saldo FROM pulsera WHERE pulsera_id = 'MV-0000007';
--- SELECT registrar_venta('MV-0000007', 'PV01', '[{"producto_id": "P01", "cantidad": 2}]');
--- SELECT registrar_venta('MV-0000007', 'PV01', '[{"producto_id": "P06", "cantidad": 20}]');
+-- SELECT pulsera_id, saldo FROM pulsera WHERE pulsera_id = 'MV-0000003';
+-- SELECT registrar_venta('MV-0000003', 'PV01', '[{"producto_id": "P01", "cantidad": 2}]');
+-- SELECT registrar_venta('MV-0000003', 'PV01', '[{"producto_id": "P06", "cantidad": 20}]');
 --   -> ERROR: new row for relation "pulsera" violates check constraint "pulsera_saldo_check"

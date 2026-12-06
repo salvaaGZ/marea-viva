@@ -53,7 +53,7 @@ Las cadenas de conexión se guardan en un fichero `.env` (ver `.env.example`). E
 ```bash
 cp .env.example .env              # y rellenar DATABASE_URL y MONGODB_URI
 python prototipo.py               # las cargas leen las tablas de silver
-python cargas/cargar_neon.py      # crea el esquema marea_viva (sql/01_ddl.sql) y lo carga
+python cargas/cargar_neon.py      # crea las tablas (sql/01_ddl.sql) en tu esquema de Neon y las carga
 python cargas/cargar_mongo.py     # colecciones puntos_venta (con validador), eventos_pulsera y lecturas_aforo
 ```
 

@@ -4,9 +4,12 @@
 -- líneas, stock por punto de venta y devoluciones. Tercera forma normal salvo pulsera.saldo,
 -- que se guarda a propósito (ver memoria, sección 2.2).
 -- =============================================================================================
-DROP SCHEMA IF EXISTS marea_viva CASCADE;
-CREATE SCHEMA marea_viva;
-SET search_path TO marea_viva;
+-- Se crea en el esquema de trabajo de la conexión. En el Neon del curso cada alumno solo puede
+-- escribir en su esquema personal (no tiene permiso CREATE en la base de datos), así que las tablas
+-- van ahí. Con permisos, antes de ejecutarlo: CREATE SCHEMA marea_viva; SET search_path TO marea_viva;
+DROP FUNCTION IF EXISTS registrar_venta(VARCHAR, VARCHAR, JSONB);
+DROP TABLE IF EXISTS devolucion, linea_venta, venta, recarga, pulsera, entrada, asistente, stock_pv,
+                     producto, punto_venta, zona CASCADE;
 
 CREATE TABLE zona (
     zona_id      VARCHAR(4)   PRIMARY KEY,

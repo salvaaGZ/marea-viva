@@ -28,7 +28,7 @@ PRECIO_ENTRADA = {"abono": 95, "dia": 55, "vip": 180}
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ddl", action="store_true", help="recrea el esquema marea_viva")
+    ap.add_argument("--ddl", action="store_true", help="recrea las tablas con sql/01_ddl.sql")
     a = ap.parse_args()
     load_dotenv(RAIZ / ".env")
     url = os.environ.get("DATABASE_URL")
@@ -56,7 +56,8 @@ def main():
                          UNION ALL SELECT pulsera_id, -(importe + comision) FROM devoluciones)
             SELECT p.pulsera_id, p.asistente_id, p.fecha_activacion, round(coalesce(sum(m.m), 0), 2),
                    CASE WHEN p.pulsera_id IN (SELECT pulsera_id FROM devoluciones) THEN 'devuelta' ELSE 'activa' END
-            FROM pulseras p LEFT JOIN mov m USING (pulsera_id) GROUP BY ALL ORDER BY 1""",
+            FROM pulseras p LEFT JOIN mov m USING (pulsera_id)
+            GROUP BY p.pulsera_id, p.asistente_id, p.fecha_activacion ORDER BY 1""",
         "recarga": "SELECT recarga_id, pulsera_id, fecha_hora, importe, canal FROM recargas ORDER BY 1",
         "venta": "SELECT venta_id, pulsera_id, punto_venta_id, fecha_hora, importe_total FROM ventas ORDER BY 1",
         "linea_venta": "SELECT venta_id, linea, producto_id, cantidad, precio_unitario FROM lineas_venta ORDER BY 1, 2",
@@ -65,11 +66,12 @@ def main():
 
     with psycopg.connect(url, autocommit=False) as pg:
         with pg.cursor() as cur:
-            existe = cur.execute("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marea_viva'").fetchone()[0]
+            if os.getenv("NEON_ESQUEMA"):                       # si no, el esquema por defecto del usuario
+                cur.execute(f"SET search_path TO {os.environ['NEON_ESQUEMA']}")
+            existe = cur.execute("SELECT to_regclass('zona') IS NOT NULL").fetchone()[0]
             if a.ddl or not existe:
-                print("Creando el esquema marea_viva desde sql/01_ddl.sql")
+                print("Creando las tablas desde sql/01_ddl.sql")
                 cur.execute((RAIZ / "sql" / "01_ddl.sql").read_text(encoding="utf-8"))
-            cur.execute("SET search_path TO marea_viva")
             cur.execute("TRUNCATE " + ", ".join(reversed(list(consultas))) + " CASCADE")
             for tabla, sql in consultas.items():
                 t = time.time()
