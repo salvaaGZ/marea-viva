@@ -58,8 +58,10 @@ def silver(tabla):
 
 
 def ver(tabla):
-    """Registra la tabla Delta de silver en DuckDB como vista (se lee sin copiarla)."""
-    con.register(tabla, DeltaTable(silver(tabla)).to_pyarrow_dataset())
+    """Crea en DuckDB una vista sobre la versión actual de la tabla Delta de silver (se lee sin copiarla):
+    el registro de transacciones de Delta dice qué ficheros Parquet están vivos y DuckDB los lee."""
+    ficheros = ", ".join(f"'{f}'" for f in DeltaTable(silver(tabla)).file_uris())
+    con.sql(f"CREATE OR REPLACE VIEW {tabla} AS SELECT * FROM read_parquet([{ficheros}], hive_partitioning = true, union_by_name = true)")
 
 
 def merge(tabla, lote: pa.Table, clave, particion=None):
@@ -366,14 +368,27 @@ def paso_gold():
 # 5. las cinco preguntas
 # --------------------------------------------------------------------------------------------
 
+SOLO = None                         # --pregunta P3: muestra solo esa pregunta
+
+
 def titulo(texto):
     print("\n" + "─" * 100 + f"\n{texto}\n" + "─" * 100)
+
+
+def toca(p):
+    return SOLO is None or SOLO == p
 
 
 def paso_preguntas():
     print("\n[5/5] PREGUNTAS")
     oro = LAGO / "gold"
+    for n, f in enumerate([pregunta_1, pregunta_2, pregunta_3, pregunta_4, pregunta_5], 1):
+        if toca(f"P{n}"):
+            f(oro)
 
+
+
+def pregunta_1(oro):
     titulo(f"P1 (detalle) · Recargas, compras y accesos de la pulsera {PULSERA_P1}, en orden, y saldo final")
     t = time.time()
     p1 = con.sql(f"""
@@ -393,6 +408,9 @@ def paso_preguntas():
     print(f"  {len(p1.fetchall())} movimientos · saldo final: "
           f"{p1.fetchall()[-1][4]} €  ({(time.time() - t) * 1000:.0f} ms)")
 
+
+
+def pregunta_2(oro):
     titulo("P2 (resumen) · Ventas totales y ticket medio por punto de venta, categoría, jornada y franja horaria")
     t = time.time()
     p2 = con.sql(f"""
@@ -406,6 +424,9 @@ def paso_preguntas():
     print(f"  {n} combinaciones · facturación total {total} € "
           f"· ticket medio global {con.execute('SELECT round(avg(importe_total), 2) FROM ventas').fetchall()[0][0]} €  ({(time.time() - t) * 1000:.0f} ms)")
 
+
+
+def pregunta_3(oro):
     titulo("P3 (resumen) · Afluencia media por zona en franjas de 15 minutos y pico máximo del día")
     t = time.time()
     p3 = con.sql(f"""
@@ -421,6 +442,9 @@ def paso_preguntas():
                 AND franja_15 BETWEEN '2027-07-10 21:00' AND '2027-07-10 23:30' ORDER BY franja_15""").show(max_width=100)
     print(f"  ({(time.time() - t) * 1000:.0f} ms)")
 
+
+
+def pregunta_4(oro):
     titulo("P4 (cruce) · Barras en hora punta de su zona (afluencia > p75) con ventas por asistente < 60 % de la media de su zona")
     t = time.time()
     p4 = con.sql(f"""
@@ -435,6 +459,9 @@ def paso_preguntas():
     p4.show(max_width=140)
     print(f"  {len(p4.fetchall())} barras marcadas en 5 franjas de 15 minutos (más de una hora) o más  ({(time.time() - t) * 1000:.0f} ms)")
 
+
+
+def pregunta_5(oro):
     titulo(f"P5 (segundos) · Zonas por encima del 90 % de su aforo en este momento ({AHORA_P5})")
     t = time.time()
     p5 = con.sql(f"""
@@ -475,7 +502,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--paso", choices=["bronze", "silver", "calidad", "gold", "preguntas"], default="preguntas")
     ap.add_argument("--reintento", action="store_true", help="repite la carga de silver de ventas (idempotencia)")
+    ap.add_argument("--pregunta", choices=["P1", "P2", "P3", "P4", "P5"],
+                    help="responde solo a esa pregunta sobre el lago ya construido")
     a = ap.parse_args()
+    if a.pregunta:                          # consulta el lago existente, sin reconstruirlo
+        global SOLO
+        SOLO = a.pregunta
+        for t in ["zonas", "puntos_venta", "productos", "pulseras", "recargas", "ventas", "lineas_venta",
+                  "devoluciones", "eventos_pulsera", "lecturas_aforo"]:
+            ver(t)
+        paso_preguntas()
+        return
     inicio = time.time()
     if not (DATOS / "manifiesto.json").exists():
         print("No hay datos: se ejecuta el generador (semilla 2027)")
