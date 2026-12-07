@@ -14,37 +14,34 @@ db.puntos_venta.insertOne({
 db.puntos_venta.find({ _id: { $in: ["PV01", "PV30", "PV51"] } })
 
 // --- 3. Pipeline 1 · P3: afluencia media por zona en franjas de 15 minutos y pico del día -----
-db.lecturas_aforo.aggregate([
-  { $match: { ts: { $gte: ISODate("2027-07-10T16:00:00Z"), $lt: ISODate("2027-07-11T06:00:00Z") } } },
-  { $group: {
-      _id: { zona: "$zona.zona_id", franja: { $dateTrunc: { date: "$ts", unit: "minute", binSize: 15 } } },
-      nombre: { $first: "$zona.nombre" }, aforo: { $first: "$zona.aforo_max" },
-      media: { $avg: "$ocupacion" }, maxima: { $max: "$ocupacion" } } },
-  { $sort: { "_id.zona": 1, media: -1 } },
-  { $group: {
-      _id: "$_id.zona", zona: { $first: "$nombre" }, aforo_max: { $first: "$aforo" },
-      franjas: { $sum: 1 }, media_jornada: { $avg: "$media" },
-      franja_mas_llena: { $first: "$_id.franja" }, media_franja_mas_llena: { $first: "$media" },
-      pico_del_dia: { $max: "$maxima" } } },
-  { $project: { zona: 1, aforo_max: 1, franjas: 1, media_jornada: { $round: ["$media_jornada", 0] },
-      franja_mas_llena: { $dateToString: { date: "$franja_mas_llena", format: "%H:%M" } },
-      media_franja_mas_llena: { $round: ["$media_franja_mas_llena", 0] }, pico_del_dia: 1,
-      pct_pico: { $round: [{ $multiply: [100, { $divide: ["$pico_del_dia", "$aforo_max"] }] }, 0] } } },
-  { $sort: { _id: 1 } }
-])
+// Cada etapa se guarda en una variable para que el pipeline se lea entero en la shell.
+var desde = ISODate("2027-07-10T16:00:00Z"), hasta = ISODate("2027-07-11T06:00:00Z")
+var m = { $match: { ts: { $gte: desde, $lt: hasta } } }
+var franja = { $dateTrunc: { date: "$ts", unit: "minute", binSize: 15 } }
+var acc1 = { nombre: { $first: "$zona.nombre" }, aforo: { $first: "$zona.aforo_max" } }
+var acc2 = { media: { $avg: "$ocupacion" }, maxima: { $max: "$ocupacion" } }
+var g1 = { $group: { _id: { zona: "$zona.zona_id", franja: franja }, ...acc1, ...acc2 } }
+var s = { $sort: { "_id.zona": 1, media: -1 } }
+var acc3 = { zona: { $first: "$nombre" }, aforo_max: { $first: "$aforo" }, franjas: { $sum: 1 } }
+var acc4 = { media_jornada: { $avg: "$media" }, franja_mas_llena: { $first: "$_id.franja" } }
+var g2 = { $group: { _id: "$_id.zona", ...acc3, ...acc4, pico_del_dia: { $max: "$maxima" } } }
+var pct = { $round: [{ $multiply: [100, { $divide: ["$pico_del_dia", "$aforo_max"] }] }, 0] }
+var hora = { $dateToString: { date: "$franja_mas_llena", format: "%H:%M" } }
+var p1 = { zona: 1, aforo_max: 1, franjas: 1, media_jornada: { $round: ["$media_jornada", 0] } }
+var p = { $project: { ...p1, franja_mas_llena: hora, pico_del_dia: 1, pct_pico: pct } }
+var fila = d => [d._id, d.zona, d.aforo_max, d.media_jornada, d.franja_mas_llena, d.pico_del_dia, d.pct_pico + " %"].join(" | ")
+db.lecturas_aforo.aggregate([m, g1, s, g2, p, { $sort: { _id: 1 } }]).forEach(d => print(fila(d)))
 
 // --- 4. Pipeline 2 · P5: zonas por encima del 90 % de su aforo «ahora» -------------------------
-// Última lectura de cada zona en el último minuto; en producción «ahora» es new Date().
-const ahora = ISODate("2027-07-10T22:30:00Z")
-db.lecturas_aforo.aggregate([
-  { $match: { ts: { $gt: new Date(ahora.getTime() - 60 * 1000), $lte: ahora } } },
-  { $sort: { "zona.zona_id": 1, ts: -1 } },
-  { $group: { _id: "$zona.zona_id", zona: { $first: "$zona.nombre" }, aforo_max: { $first: "$zona.aforo_max" },
-              ocupacion: { $first: "$ocupacion" }, lectura: { $first: "$ts" } } },
-  { $set: { pct_aforo: { $round: [{ $multiply: [100, { $divide: ["$ocupacion", "$aforo_max"] }] }, 1] } } },
-  { $match: { pct_aforo: { $gt: 90 } } },
-  { $sort: { pct_aforo: -1 } }
-])
+// Última lectura de cada zona en el último minuto.
+var ahora = ISODate("2027-07-10T22:30:00Z")   // en producción: new Date()
+var ultimo_min = { $match: { ts: { $gt: new Date(ahora.getTime() - 60 * 1000), $lte: ahora } } }
+var orden = { $sort: { "zona.zona_id": 1, ts: -1 } }
+var acc = { zona: { $first: "$zona.nombre" }, aforo_max: { $first: "$zona.aforo_max" } }
+var ultima = { $group: { _id: "$zona.zona_id", ...acc, ocupacion: { $first: "$ocupacion" }, lectura: { $first: "$ts" } } }
+var pct5 = { $round: [{ $multiply: [100, { $divide: ["$ocupacion", "$aforo_max"] }] }, 1] }
+var alerta = [{ $set: { pct_aforo: pct5 } }, { $match: { pct_aforo: { $gt: 90 } } }, { $sort: { pct_aforo: -1 } }]
+db.lecturas_aforo.aggregate([ultimo_min, orden, ultima, ...alerta])
 
 // --- 5. Pipeline 3 · P1 (accesos): por dónde ha pasado la pulsera X, en orden -----------------
 db.eventos_pulsera.aggregate([

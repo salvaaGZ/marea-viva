@@ -8,7 +8,7 @@ Colecciones:
   lecturas_aforo   colección de series temporales: una lectura de sensor cada 30 s por zona,
                    con la zona y su aforo como metadatos
 
-El índice { pulsera_id: 1, ts: 1 } NO se crea aquí: se crea en mongo/03_indice.js después de
+El índice { pulsera_id: 1, ts: 1 } NO se crea aquí: se crea en mongo/indice.js después de
 medir la consulta sin él (explain antes y después).
 
 Requisitos: haber ejecutado prototipo.py (crea lago/) y tener MONGODB_URI en .env.
