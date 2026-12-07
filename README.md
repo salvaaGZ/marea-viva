@@ -70,6 +70,7 @@ prototipo.py                  lago bronze -> silver -> gold y las cinco pregunta
 cargas/                       carga de Neon (PostgreSQL) y Atlas (MongoDB) desde silver
 sql/                          DDL y consultas del modelo relacional
 mongo/                        validador, pipelines e índice del modelo de documentos
+docs/                         diagramas E-R, relacional y de arquitectura en draw.io (.drawio editable + PNG y SVG)
 ```
 
 Los datos (`datos/`) y el lago (`lago/`) no se suben: se regeneran con los comandos de arriba.
