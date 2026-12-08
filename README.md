@@ -73,4 +73,11 @@ mongo/                        validador, pipelines e índice del modelo de docum
 docs/                         diagramas E-R, relacional y de arquitectura en draw.io (.drawio editable + PNG y SVG)
 ```
 
+## Documentación
+
+- [`docs/supuestos_y_decisiones.md`](docs/supuestos_y_decisiones.md): supuestos de volumen y resumen de las decisiones de diseño.
+- [`docs/README.md`](docs/README.md): explicación de los diagramas y de la arquitectura.
+- [`mongo/README.md`](mongo/README.md): colecciones, decisiones de modelado y resultados medidos en Atlas.
+- [`docs/demo_prototipo.md`](docs/demo_prototipo.md): guía de la demostración y prueba desde un clon limpio.
+
 Los datos (`datos/`) y el lago (`lago/`) no se suben: se regeneran con los comandos de arriba.
